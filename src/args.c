@@ -16,7 +16,7 @@
 //#include <stdlib.h>
 #include <string.h>
 
-// TODO: add flags
+// TODO: parse the args
 void parseArgs(ArgInfo *restrict arg_info,
                int argc, char const *const *restrict argv) {
 	ArgInfo wip = {

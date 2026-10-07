@@ -11,6 +11,7 @@
 #ifndef LEXER_H
 #define LEXER_H
 
+#include "input.h"
 #include "sstring.h"
 
 #include <stddef.h>
@@ -63,10 +64,7 @@ typedef enum LexerMode {
 } LexerMode;
 
 typedef struct LexerState {
-	// TODO: Make a wrapper to versatilely read the next character...
-	SString str;
-	size_t pos;
-	bool is_eof;
+	Input input;
 
 	bool is_delimable;
 	bool amidst_comment;
@@ -75,9 +73,9 @@ typedef struct LexerState {
 	LexerExpanding expan_stat;
 } LexerState;
 
-void initLexer(LexerState *lexer);
+void initLexer(LexerState *lexer, Input *input);
 void initTok(Token *tok);
-TokType nextTok(LexerState *lexer, Token *tok);
+TokType nextTok(Input *input, Token *tok);
 
 char const *stringifyTokType(TokType tt);
 int fprintTok(FILE *fp, Token const *tok);

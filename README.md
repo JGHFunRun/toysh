@@ -1,5 +1,7 @@
 # ToySH - JGHFunRun's Toy Shell
 
+This is a very incomplete hobby compsci project.
+
 ## Building
 
 Start by cloning the repo:
@@ -10,39 +12,43 @@ cd toysh
 ```
 
 All build instructions are for in-source builds. If you want an out of source
-build, replace invocations of CMake as `cmake ..` with `cmake -Spath/to/source
--Bpath/to/build`. In source builds should always be inside of the directories
-`build/`.
+build, replace invocations of CMake as `cmake ..` as applicable. In-source
+builds should always be inside of the directory `build/`.
 
 ### Linux
 
-_All instructions assume you are starting in the root source directory_
-
 #### With Make
 
+To configure the build system,
 ```sh
-mkdir build
-cd build
+mkdir build && cd build
 cmake .. #-G'Unix Makefiles'
-make # to build the application
-make doc # to build documentation
-make all doc # to build both
+
+# Choose one of the following
+# Replace N in -jN with the number of cores in your CPU(s)
+make -jN # to build the application
+make doc -jN # to build developer documentation
+make all doc -jN # to build both
 ```
+
+Add the flag `-G'Unix Makefiles'` if Make is not the default
 
 #### With Ninja
 
-```sh
-git clone https://github.com/JGHFunRun/toysh.git && cd toysh
+Start by running
 
-mkdir build
-cd build
+```sh
+# Configure project:
+mkdir build && cd build
 cmake .. -G'Ninja'
+
+# Choose one of the following
 ninja # to build the application
-ninja doc # to build documentation
+ninja doc # to build developer documentation
 ninja all doc # to build both
 ```
 
 ### Windows
 
 Windows is not yet supported. I aim to support Visual Studio 2022 .sln files and
-Ninja in the future. Also maybe Mingw.
+Ninja in the future.

@@ -18,6 +18,6 @@ typedef struct ParserState {
 } ParserState;
 
 void initParser(ParserState *parser);
-void parseLine(ParserState *parser);
+void parseLine(ParserState *parser, Input *input);
 
 #endif // PARSER_H

@@ -93,10 +93,8 @@ bool fpisatty(FILE *fp) {
 void fplock(FILE *fp) {
 #ifdef __unix__
 	flockfile(fp);
-	return;
 #elifdef _WIN32 // (__unix__)
 	_lock_file(fp);
-	return;
 #endif // _WIN32
 }
 
@@ -191,8 +189,9 @@ ssize_t getdelimAt(char **restrict buf, size_t *restrict sz,
 #endif
 
 #ifndef BUILTIN_GETLINE
-/// @brief For documentation and specification of getline(), see the man page
-/// and [POSIX.1](https://pubs.opengroup.org/onlinepubs/9799919799/) entries
+/// @brief Implementation of `getline()` for platforms which do not supply it.
+/// For documentation and specification, see the man page and
+/// [POSIX.1](https://pubs.opengroup.org/onlinepubs/9799919799/) entries
 /// for getline(3), respectively.
 ///
 /// Links:

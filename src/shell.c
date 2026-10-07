@@ -50,12 +50,15 @@ void initShell(ShellState *restrict output, ArgInfo const *restrict arg_info) {
 	memcpy(output, &wip, sizeof(ShellState));
 }
 
+/// @param Runs \p fp in current execution context, just as `source` does.
 int sourcefp(ShellState *restrict state, FILE *restrict fp) {
-	ParserState pstate;
+	Input input;
+	initInputFromFile(&input, fp);
 
+	ParserState pstate;
 	initParser(&pstate);
 
-	parseLine(&pstate);
+	parseLine(&pstate, &input);
 
 	return 0;
 }

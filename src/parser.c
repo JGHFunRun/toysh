@@ -13,22 +13,20 @@
 #include "errors.h"
 
 void initParser(ParserState *parser) {
-	initLexer(&parser->lexer);
+	//initLexer(&parser->lexer);
 }
 
-void parseLine(ParserState *parser) {
+void parseLine(ParserState *parser, Input *input) {
 	TokType tt;
-
-	ssgetline(&parser->lexer.str, stdin);
-	parser->lexer.pos = 0;
-	parser->lexer.is_eof = true;
 
 	do {
 		Token tok;
-		initTok(&tok);
-		eprintf("New token!\n");
-		tt = nextTok(&parser->lexer, &tok);
+
+		tt = nextTok(input, &tok);
+
+		eprintf("New token: ");
+
 		eprintTok(&tok);
-		eprintf("\nnextTok() => %s\n", stringifyTokType(tt));
-	} while (tt != TOK_EOF && tt != TOK_NEWLINE);
+		eprintf("\nnextTok() => %s\n\n", stringifyTokType(tt));
+	} while (tt != TOK_EOF && tt != TOK_BAD_EOF);
 }

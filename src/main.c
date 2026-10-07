@@ -27,11 +27,11 @@ int main(int argc, char const *const *argv) {
 	parseArgs(&arg_info, argc, argv);
 
 	ShellState state;
-
 	initShell(&state, &arg_info);
 
 	int retcode = sourcefp(&state, state.fin);
 
+	// TODO: dedicated cleanup code
 	fclose(state.fin);
 
 	printf("Process exited with code %i\n", retcode);

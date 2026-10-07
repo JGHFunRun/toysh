@@ -20,24 +20,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-void initLexer(LexerState *lexer) {
-	LexerState wip = {
-		.str = {
-			.buf = NULL,
-			.len = 0,
-			.sz = 0,
-		},
-		.pos = 0,
-		.is_eof = false,
-
-		.is_delimable = false,
-		.quot_stat = LQ_UNQUOTED,
-		.expan_stat = LE_NONE,
-	};
-
-	memcpy(lexer, &wip, sizeof(LexerState));
-}
-
 typedef enum ProcResult {
 	/// @brief Current character could be delimited if the next character is
 	/// `EOF`.
@@ -58,102 +40,85 @@ typedef enum ProcResult {
 	PROC_ERROR,
 } ProcRes;
 
-static ProcRes tryAppendChar(Token *tok, char c, TokType tt, ProcRes succ_val) {
-	if (tok->type == TOK_UNDETERMINED)
-		tok->type = tt;
-
-	if (tok->type != tt)
-		return PROC_DELIM_FIRST;
-
-	ssappend(&tok->str, c);
-
-	return succ_val;
-}
-
-// TODO: It's getting long
-static ProcRes procChar(LexerState *lexer, char c, Token *tok) {
-	if (lexer->amidst_comment) {
-		assert(tok->type == TOK_UNDETERMINED);
-
-		if (isInCharset(&newline_chars, c)) {
-			lexer->amidst_comment = false;
-
-			return tryAppendChar(tok, c, TOK_NEWLINE, PROC_END_TOK);
-		}
-
-		return PROC_DELIMABLE;
-	}
-
-	// TODO: IMPLEMEEEENNNTINNNNGG
-	if (lexer->expan_stat != LE_NONE) {
-		eprintf("Unimplemented");
-		exit(1);
-	}
-
-	if (lexer->quot_stat != LQ_UNQUOTED) {
-		eprintf("Unimplemented");
-		exit(1);
-	}
-
-	// TODO: some characters are operators in-and-of themselves. Currently,
-	// such characters are treated as literals. Help a parsa out?
-
-	if (c == '#') {
-		if (tok->type != TOK_UNDETERMINED)
-			return PROC_DELIM_FIRST;
-
-		lexer->amidst_comment = true;
-
-		return PROC_DELIMABLE;
-	}
-
-	if (isInCharset(&whitespace_chars, c)) {
-		if (tok->type != TOK_UNDETERMINED)
-			return PROC_DELIM_FIRST;
-
-		return PROC_DELIMABLE;
-	}
-
-	if (isInCharset(&newline_chars, c)) {
-		return tryAppendChar(tok, c, TOK_NEWLINE, PROC_END_TOK);
-	}
-
-	return tryAppendChar(tok, c, TOK_LITERAL, PROC_DELIMABLE);
-}
+//void initLexer(LexerState *lexer, Input *input) {
+//	memcpy(&lexer->input, input, sizeof(Input));
+//}
 
 void initTok(Token *tok) {
 	tok->type = TOK_UNDETERMINED;
 	initSString(&tok->str);
 }
 
-TokType nextTok(LexerState *lexer, Token *tok) {
-	for (; lexer->pos < lexer->str.len; lexer->pos++) {
-		char c = lexer->str.buf[lexer->pos];
+static bool tryAppendChar(Token *tok, char c, TokType tt) {
+	if (tok->type == TOK_UNDETERMINED)
+		tok->type = tt;
 
-		ProcRes r = procChar(lexer, c, tok);
-
-		if (r == PROC_DELIM_FIRST) {
-			return tok->type;
-		}
-
-		lexer->is_delimable = r == PROC_DELIMABLE;
-
-		if (r == PROC_END_TOK) {
-			lexer->pos++;
-			return tok->type;
-		}
+	if (tok->type == tt) {
+		ssappend(&tok->str, c);
+		return true;
+	} else {
+		return false;
 	}
+}
 
-	if (!lexer->is_eof) {
-		return TOK_NEED_MORE;
+// TODO: Not the most natural structure
+/// @brief Lexes until the next token is determined. On success, returns `tok->type`.
+TokType nextTok(Input *input, Token *tok) {
+	bool amidst_comment = false;
+	bool tok_delimable = true;
+
+	initTok(tok);
+
+	for (int c; (c = nextChar(input)) != EOF;) {
+		if (amidst_comment) {
+			assert(tok->type == TOK_UNDETERMINED);
+			assert(tok_delimable);
+
+			if (isInCharset(&newline_chars, c)) {
+				//amidst_comment = false;
+				assert(tryAppendChar(tok, c, TOK_NEWLINE));
+				break;
+			} else {
+				continue;
+			}
+		}
+
+		if (c == '#') {
+			assert(tok_delimable);
+
+			if (tok->type != TOK_UNDETERMINED) {
+				unnextChar(input, c);
+				break;
+			} else {
+				amidst_comment = true;
+				continue;
+			}
+		}
+
+		if (isInCharset(&whitespace_chars, c)) {
+			assert(tok_delimable);
+
+			if (tok->type != TOK_UNDETERMINED) {
+				//unnextChar(input, c);
+				break;
+			} else {
+				continue;
+			}
+		}
+
+		if (isInCharset(&newline_chars, c)) {
+			if (!tryAppendChar(tok, c, TOK_NEWLINE)) {
+				unnextChar(input, c);
+			}
+
+			break;
+		}
+
+		assert(tryAppendChar(tok, c, TOK_LITERAL));
 	}
 
 	if (tok->type != TOK_UNDETERMINED) {
-		if (lexer->is_delimable) {
-			return tok->type;
-		} else {
-			return TOK_BAD_EOF;
-		}
+		return tok_delimable ? tok->type : TOK_BAD_EOF;
 	}
 
 	tok->type = TOK_EOF;
@@ -165,6 +130,7 @@ TokType nextTok(LexerState *lexer, Token *tok) {
 	case TOK_TYPE: \
 		return (#TOK_TYPE)
 
+/// @brief Returns human-readable name of \p tt
 char const *stringifyTokType(TokType tt) {
 	switch (tt) {
 		STR_TOK_TYPE(TOK_UNDETERMINED);
@@ -179,9 +145,9 @@ char const *stringifyTokType(TokType tt) {
 		STR_TOK_TYPE(TOK_UNMATCHABLE);
 		STR_TOK_TYPE(TOK_BAD_EOF);
 
-		// I wish GCC gave a warning about incomplete enum matches...
+		// I wish GCC could give a warning about incomplete enum matches
 		default:
-			eprintf("Unknown TokType during stringification: %d\n", tt);
+			eprintf("\nUnknown TokType during stringification: %d.\n", tt);
 			exit(3);
 	}
 }
@@ -196,12 +162,14 @@ int fprintTok(FILE *fp, Token const *tok) {
 	               stringifyTokType(tok->type), tok->str.buf);
 }
 
-/// @brief Prints \p tok to `stderr`. See `fprintTok()` for more details.
+/// @brief Prints human-readable name of \p tok to `stderr`.
+/// See `fprintTok()` for more details.
 int eprintTok(Token const *tok) {
 	return fprintTok(stderr, tok);
 }
 
-/// @brief Prints \p tok to `stdout`. See `fprintTok()` for more details.
+/// @brief Prints human-readable name of \p tok to `stdout`.
+/// See `fprintTok()` for more details.
 int printTok(Token const *tok) {
 	return fprintTok(stdout, tok);
 }
