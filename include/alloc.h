@@ -19,7 +19,7 @@ void *safeRealloc(void **restrict buf, size_t *restrict sz, size_t new_sz);
 char *autoiAlloc(char **restrict buf, size_t *restrict sz, size_t i);
 
 #define safeReallocArr(buf, sz, new_n) \
-	((typeof(*buf)) safeRealloc((void**) buf, sz, (new_n) * sizeof(**buf)))
+	((typeof(*buf)) safeRealloc((void**) (buf), (sz), (new_n) * sizeof(**buf)))
 
 
 #endif // ALLOC_H

@@ -61,11 +61,22 @@ static bool tryAppendChar(Token *tok, char c, TokType tt) {
 	}
 }
 
-// TODO: Not the most natural structure
+// TODO: Oh God, the spaghetti... it's coming...
 /// @brief Lexes until the next token is determined. On success, returns `tok->type`.
 TokType nextTok(Input *input, Token *tok) {
 	bool amidst_comment = false;
 	bool tok_delimable = true;
+
+	enum {
+		QUOT_NONE,
+		QUOT_SQ,
+		QUOT_DQ,
+	} quot_stat = QUOT_NONE;
+
+	enum {
+		ESC_NONE,
+		ESC_AWAIT,
+	} esc_stat = ESC_NONE;
 
 	initTok(tok);
 
@@ -73,6 +84,7 @@ TokType nextTok(Input *input, Token *tok) {
 		if (amidst_comment) {
 			assert(tok->type == TOK_UNDETERMINED);
 			assert(tok_delimable);
+			assert(quot_stat == QUOT_NONE);
 
 			if (isInCharset(&newline_chars, c)) {
 				//amidst_comment = false;
@@ -81,6 +93,36 @@ TokType nextTok(Input *input, Token *tok) {
 			} else {
 				continue;
 			}
+		}
+
+		if (esc_stat == ESC_AWAIT) {
+			assert(tryAppendChar(tok, c, TOK_LITERAL));
+			esc_stat = ESC_NONE;
+			continue;
+		}
+
+		if (quot_stat == QUOT_SQ) {
+			if (c == '\'')
+				quot_stat = QUOT_NONE;
+			else
+				assert(tryAppendChar(tok, c, TOK_LITERAL));
+
+			continue;
+		}
+
+		if (quot_stat == QUOT_DQ) {
+			if (c == '"') {
+				quot_stat = QUOT_NONE;
+				continue;
+			}
+
+			if (c == '\\') {
+				esc_stat = ESC_AWAIT;
+				continue;
+			}
+
+			assert(tryAppendChar(tok, c, TOK_LITERAL));
+			continue;
 		}
 
 		if (c == '#') {
@@ -112,6 +154,21 @@ TokType nextTok(Input *input, Token *tok) {
 			}
 
 			break;
+		}
+
+		if (c == '\'') {
+			quot_stat = QUOT_SQ;
+			continue;
+		}
+
+		if (c == '"') {
+			quot_stat = QUOT_DQ;
+			continue;
+		}
+
+		if (c == '\\') {
+			esc_stat = ESC_AWAIT;
+			continue;
 		}
 
 		assert(tryAppendChar(tok, c, TOK_LITERAL));
