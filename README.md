@@ -13,7 +13,8 @@ cd toysh
 
 All build instructions are for in-source builds. If you want an out of source
 build, replace invocations of CMake as `cmake ..` as applicable. In-source
-builds should always be inside of the directory `build/`.
+builds should always be inside of the directory `build/`. A C23 compiler, such
+as a somewhat recent version of `gcc` or `clang` is necessary.
 
 ### Linux
 
